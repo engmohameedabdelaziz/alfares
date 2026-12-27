@@ -1,0 +1,388 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>سلسلة القائد — أ. محمد عبدالعزيز</title>
+  <link rel="manifest" href="./manifest.json" />
+  <meta name="theme-color" content="#d4af37" />
+  <style>
+    :root {
+      --bg: #0b0c10;
+      --surface: #14161f;
+      --surface-2: #1c202c;
+      --gold: #d4af37;
+      --gold-soft: rgba(212, 175, 55, 0.16);
+      --text: #f3f4f6;
+      --muted: #9ca3af;
+      --border: rgba(212, 175, 55, 0.25);
+      --ok: #22c55e;
+      --warn: #f59e0b;
+      --bad: #ef4444;
+    }
+    * { box-sizing: border-box; font-family: Tahoma, Arial, sans-serif; }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+    }
+    header {
+      background: linear-gradient(135deg, #11131b, #1d190e);
+      border-bottom: 1px solid var(--border);
+      padding: 14px 18px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+      justify-content: space-between;
+      position: sticky;
+      top: 0;
+      z-index: 20;
+    }
+    .brand h1 { margin: 0; font-size: 1.15rem; color: var(--gold); }
+    .brand small { color: var(--muted); font-size: 0.82rem; }
+    .actions { display: flex; flex-wrap: wrap; gap: 8px; }
+    button, .btn {
+      background: var(--surface-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+      padding: 8px 12px;
+      border-radius: 8px;
+      cursor: pointer;
+      font-size: 0.85rem;
+    }
+    button.gold { background: var(--gold); color: #111; font-weight: bold; border-color: var(--gold); }
+    nav {
+      display: flex;
+      overflow-x: auto;
+      gap: 6px;
+      padding: 10px 16px;
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+    }
+    nav button.active { background: var(--gold-soft); border-color: var(--gold); color: var(--gold); font-weight: bold; }
+    main { max-width: 1100px; margin: 18px auto; padding: 0 16px 48px; }
+    .panel { display: none; }
+    .panel.active { display: block; }
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px;
+      margin-bottom: 14px;
+    }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 10px; }
+    input, select, textarea {
+      width: 100%;
+      background: var(--bg);
+      color: var(--text);
+      border: 1px solid #2e3445;
+      border-radius: 8px;
+      padding: 9px 10px;
+      font-size: 0.9rem;
+    }
+    table { width: 100%; border-collapse: collapse; margin-top: 10px; font-size: 0.9rem; }
+    th, td { border: 1px solid #2a2f3d; padding: 8px 10px; text-align: right; }
+    th { background: var(--surface-2); color: var(--gold); }
+    .row-actions { display: flex; gap: 6px; flex-wrap: wrap; }
+    .badge { padding: 2px 8px; border-radius: 999px; font-size: 0.78rem; background: var(--gold-soft); color: var(--gold); }
+    .exam-sheet {
+      background: #fff;
+      color: #111;
+      padding: 20px 24px;
+      border-radius: 6px;
+      margin-top: 14px;
+    }
+    .exam-header {
+      border: 2px solid #111;
+      padding: 10px 14px;
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+      font-size: 0.9rem;
+      margin-bottom: 12px;
+    }
+    .q-item { margin-bottom: 10px; font-size: 0.95rem; line-height: 1.5; }
+    .ans-key { background: #f8f6ee; border-right: 3px solid #b88b16; padding: 8px 12px; margin-top: 12px; font-size: 0.88rem; }
+    @media print {
+      header, nav, .no-print { display: none !important; }
+      body { background: #fff; color: #000; }
+      main { margin: 0; padding: 0; max-width: 100%; }
+      .exam-sheet { border-radius: 0; padding: 6px 10px; margin: 0; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <h1>سلسلة القائد — أ. محمد عبدالعزيز</h1>
+      <small>تطبيق إدارة المدرس (أوفلاين + قابل للتثبيت)</small>
+    </div>
+    <div class="actions no-print">
+      <button class="gold" onclick="exportBackup()">نسخ احتياطي JSON</button>
+      <label class="btn">استعادة JSON <input type="file" accept=".json" hidden onchange="importBackup(event)" /></label>
+      <button onclick="window.print()">طباعة / PDF</button>
+    </div>
+  </header>
+
+  <nav class="no-print">
+    <button class="active" data-tab="notes" onclick="switchTab('notes', this)">المذكرات</button>
+    <button data-tab="exams" onclick="switchTab('exams', this)">الامتحانات الشهرية</button>
+    <button data-tab="schedule" onclick="switchTab('schedule', this)">جدول السناتر</button>
+    <button data-tab="attendance" onclick="switchTab('attendance', this)">الحضور والغياب</button>
+    <button data-tab="builder" onclick="switchTab('builder', this)">مولّد امتحان PDF</button>
+  </nav>
+
+  <main>
+    <section id="notes" class="panel active">
+      <div class="card no-print">
+        <h3>إضافة مذكرة بترتيبك الخاص</h3>
+        <div class="grid">
+          <input id="noteTitle" placeholder="عنوان المذكرة (مثال: مراجعة النحو)" />
+          <input id="noteStage" placeholder="المرحلة (مثال: الصف الثالث الإعدادي)" />
+          <input id="noteSubject" placeholder="المادة (اللغة العربية / التربية الدينية)" />
+          <input id="noteLink" placeholder="رابط أو ملاحظة ملف" />
+        </div>
+        <div style="margin-top:10px"><button class="gold" onclick="addNote()">إضافة المذكرة</button></div>
+      </div>
+      <div class="card">
+        <h3>المذكرات المرتبة</h3>
+        <table>
+          <thead><tr><th>#</th><th>العنوان</th><th>المرحلة</th><th>المادة</th><th>ملاحظة</th><th class="no-print">ترتيب</th></tr></thead>
+          <tbody id="notesBody"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <section id="exams" class="panel">
+      <div class="card no-print">
+        <h3>إضافة امتحان شهري</h3>
+        <div class="grid">
+          <input id="examName" placeholder="اسم الامتحان (مثال: امتحان شهر يناير)" />
+          <input id="examCenter" placeholder="السنتر" />
+          <input id="examDate" type="date" />
+          <input id="examMax" type="number" placeholder="الدرجة الكلية" value="30" />
+        </div>
+        <div style="margin-top:10px"><button class="gold" onclick="addExam()">حفظ الامتحان</button></div>
+      </div>
+      <div class="card">
+        <h3>جدول الامتحانات الشهرية</h3>
+        <table>
+          <thead><tr><th>الامتحان</th><th>السنتر</th><th>التاريخ</th><th>الدرجة</th><th class="no-print">حذف</th></tr></thead>
+          <tbody id="examsBody"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <section id="schedule" class="panel">
+      <div class="card no-print">
+        <h3>إضافة حصة للسنتر</h3>
+        <div class="grid">
+          <input id="schCenter" placeholder="السنتر (سنتر سعيد / سنتر الأمراء)" />
+          <input id="schDay" placeholder="اليوم (السبت / الاثنين...)" />
+          <input id="schTime" placeholder="الموعد (4:00 م)" />
+          <input id="schGroup" placeholder="المجموعة / القاعة" />
+        </div>
+        <div style="margin-top:10px"><button class="gold" onclick="addSchedule()">إضافة الحصة</button></div>
+      </div>
+      <div class="card">
+        <h3>جداول الحصص</h3>
+        <table>
+          <thead><tr><th>السنتر</th><th>اليوم</th><th>الموعد</th><th>المجموعة</th><th class="no-print">حذف</th></tr></thead>
+          <tbody id="scheduleBody"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <section id="attendance" class="panel">
+      <div class="card no-print">
+        <h3>تسجيل حضور حصة</h3>
+        <div class="grid">
+          <input id="attCenter" placeholder="السنتر" />
+          <input id="attStudent" placeholder="اسم الطالب" />
+          <select id="attStatus">
+            <option value="حاضر">حاضر</option>
+            <option value="غائب">غائب</option>
+            <option value="متأخر">متأخر</option>
+          </select>
+          <input id="attDate" type="date" />
+        </div>
+        <div style="margin-top:10px" class="row-actions">
+          <button class="gold" onclick="addAttendance()">تسجيل</button>
+          <button onclick="exportAttendanceCSV()">تصدير CSV</button>
+        </div>
+      </div>
+      <div class="card">
+        <h3>سجل الحضور</h3>
+        <table>
+          <thead><tr><th>السنتر</th><th>الطالب</th><th>الحالة</th><th>التاريخ</th><th class="no-print">حذف</th></tr></thead>
+          <tbody id="attendanceBody"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <section id="builder" class="panel">
+      <div class="card no-print">
+        <h3>بيانات قالب الامتحان (A4)</h3>
+        <div class="grid">
+          <input id="bSeries" value="سلسلة القائد" placeholder="اسم السلسلة" />
+          <input id="bTitle" value="اختبار شهر يناير — نحو ونصوص" placeholder="عنوان المذكرة / الامتحان" />
+          <input id="bStage" value="الصف الثالث الإعدادي" placeholder="المرحلة" />
+          <input id="bTime" value="45 دقيقة" placeholder="الزمن" />
+          <input id="bScore" value="30 درجة" placeholder="الدرجة" />
+          <input id="bTeacher" value="أ. محمد عبدالعزيز" placeholder="اسم المدرس" />
+        </div>
+        <div style="margin-top:10px">
+          <textarea id="bQuestions" rows="5" placeholder="اكتب كل سؤال في سطر...">1. أعرب ما تحته خط في عبارة: (العلماءُ قادةُ المجتمعِ).
+2. استخرج من الفقرة: اسم فاعل، ومنادى مبنيًا، وبدلًا وبين نوعه.
+3. ضع علامة (✓) أو (✗): الفعل الماضي مبني دائمًا.</textarea>
+        </div>
+        <div style="margin-top:10px">
+          <textarea id="bAnswers" rows="2" placeholder="نموذج الإجابة المختصر...">العلماء: مبتدأ مرفوع بالضمة | قادة: خبر مرفوع بالضمة | (✗) يبنى على الفتح أو السكون أو الضم.</textarea>
+        </div>
+        <div style="margin-top:10px" class="row-actions">
+          <button class="gold" onclick="renderExamSheet()">تحديث القالب</button>
+          <button onclick="window.print()">طباعة / حفظ PDF</button>
+        </div>
+      </div>
+
+      <div class="exam-sheet" id="examSheet"></div>
+    </section>
+  </main>
+
+  <script>
+    const KEY = 'alqaid_teacher_data_v1';
+    const defaultData = {
+      notes: [
+        { title: 'ملزمة الأساسيات والنحو', stage: 'الصف الثالث الإعدادي', subject: 'اللغة العربية', note: 'مرتبة رقم 1' },
+        { title: 'مراجعة التربية الدينية', stage: 'الصف الأول الثانوي', subject: 'التربية الدينية', note: 'أحاديث ومفاهيم' }
+      ],
+      exams: [{ name: 'امتحان شهر ديسمبر', center: 'سنتر سعيد التعليمي', date: '2026-12-20', max: 30 }],
+      schedule: [{ center: 'سنتر الأمراء', day: 'السبت', time: '04:00 م', group: 'مجموعة أ' }],
+      attendance: [{ center: 'سنتر سعيد التعليمي', student: 'أحمد محمود', status: 'حاضر', date: '2026-12-27' }]
+    };
+
+    let db = JSON.parse(localStorage.getItem(KEY) || 'null') || defaultData;
+    function save() { localStorage.setItem(KEY, JSON.stringify(db)); renderAll(); }
+
+    function switchTab(id, btn) {
+      document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+      document.querySelectorAll('nav button').forEach(b => b.classList.remove('active'));
+      document.getElementById(id).classList.add('active');
+      if (btn) btn.classList.add('active');
+    }
+
+    function addNote() {
+      const title = noteTitle.value.trim();
+      if (!title) return;
+      db.notes.push({ title, stage: noteStage.value.trim(), subject: noteSubject.value.trim(), note: noteLink.value.trim() });
+      noteTitle.value = noteStage.value = noteSubject.value = noteLink.value = '';
+      save();
+    }
+    function moveNote(i, dir) {
+      const j = i + dir;
+      if (j < 0 || j >= db.notes.length) return;
+      [db.notes[i], db.notes[j]] = [db.notes[j], db.notes[i]];
+      save();
+    }
+    function addExam() {
+      if (!examName.value.trim()) return;
+      db.exams.push({ name: examName.value.trim(), center: examCenter.value.trim(), date: examDate.value, max: examMax.value || 30 });
+      examName.value = examCenter.value = '';
+      save();
+    }
+    function addSchedule() {
+      if (!schCenter.value.trim()) return;
+      db.schedule.push({ center: schCenter.value.trim(), day: schDay.value.trim(), time: schTime.value.trim(), group: schGroup.value.trim() });
+      schCenter.value = schDay.value = schTime.value = schGroup.value = '';
+      save();
+    }
+    function addAttendance() {
+      if (!attStudent.value.trim()) return;
+      db.attendance.push({ center: attCenter.value.trim(), student: attStudent.value.trim(), status: attStatus.value, date: attDate.value || new Date().toISOString().slice(0,10) });
+      attStudent.value = '';
+      save();
+    }
+    function delItem(arr, i) { db[arr].splice(i, 1); save(); }
+
+    function exportBackup() {
+      const blob = new Blob([JSON.stringify(db, null, 2)], { type: 'application/json' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = 'alqaid-backup.json';
+      a.click();
+    }
+    function importBackup(e) {
+      const file = e.target.files[0];
+      if (!file) return;
+      const r = new FileReader();
+      r.onload = () => {
+        try { db = JSON.parse(r.result); save(); alert('تمت الاستعادة بنجاح'); }
+        catch { alert('ملف غير صالح'); }
+      };
+      r.readAsText(file);
+    }
+    function exportAttendanceCSV() {
+      const rows = [['السنتر', 'الطالب', 'الحالة', 'التاريخ'], ...db.attendance.map(x => [x.center, x.student, x.status, x.date])];
+      const csv = '\uFEFF' + rows.map(r => r.map(c => `"${String(c||'').replace(/"/g,'""')}"`).join(',')).join('\n');
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8;' }));
+      a.download = 'attendance.csv';
+      a.click();
+    }
+
+    function renderExamSheet() {
+      const qs = bQuestions.value.split('\n').map(s => s.trim()).filter(Boolean);
+      examSheet.innerHTML = `
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
+          <strong>${bSeries.value}</strong>
+          <span style="font-size:1.05rem;font-weight:bold">${bTitle.value}</span>
+          <strong>${bTeacher.value}</strong>
+        </div>
+        <div class="exam-header">
+          <div>المرحلة: ${bStage.value}</div>
+          <div>الزمن: ${bTime.value}</div>
+          <div>الدرجة: ${bScore.value}</div>
+        </div>
+        <div>${qs.map(q => `<div class="q-item">${q}</div>`).join('')}</div>
+        ${bAnswers.value.trim() ? `<div class="ans-key"><strong>نموذج الإجابة:</strong> ${bAnswers.value}</div>` : ''}
+      `;
+    }
+
+    function renderAll() {
+      notesBody.innerHTML = db.notes.map((n, i) => `
+        <tr>
+          <td><span class="badge">${i + 1}</span></td>
+          <td>${n.title}</td><td>${n.stage}</td><td>${n.subject}</td><td>${n.note}</td>
+          <td class="no-print row-actions">
+            <button onclick="moveNote(${i},-1)">↑</button>
+            <button onclick="moveNote(${i},1)">↓</button>
+            <button onclick="delItem('notes',${i})">حذف</button>
+          </td>
+        </tr>`).join('');
+
+      examsBody.innerHTML = db.exams.map((x, i) => `
+        <tr><td>${x.name}</td><td>${x.center}</td><td>${x.date}</td><td>${x.max}</td>
+        <td class="no-print"><button onclick="delItem('exams',${i})">حذف</button></td></tr>`).join('');
+
+      scheduleBody.innerHTML = db.schedule.map((x, i) => `
+        <tr><td>${x.center}</td><td>${x.day}</td><td>${x.time}</td><td>${x.group}</td>
+        <td class="no-print"><button onclick="delItem('schedule',${i})">حذف</button></td></tr>`).join('');
+
+      attendanceBody.innerHTML = db.attendance.map((x, i) => `
+        <tr><td>${x.center}</td><td>${x.student}</td><td>${x.status}</td><td>${x.date}</td>
+        <td class="no-print"><button onclick="delItem('attendance',${i})">حذف</button></td></tr>`).join('');
+
+      renderExamSheet();
+    }
+
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('./sw.js').catch(() => {});
+      });
+    }
+    renderAll();
+  </script>
+</body>
+</html>
